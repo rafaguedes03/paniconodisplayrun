@@ -1,8 +1,14 @@
 # Pânico no Display — Corrida Infinita
 
-Minijogo de corrida infinita feito em Unity 6. Um discente derrama café no servidor do laboratório
+Jogo independente de corrida infinita feito em Unity 6. Um discente derrama café no servidor do laboratório
 e agora só resta correr: pule e deslize para desviar dos obstáculos, a corrida fica cada vez mais
 rápida e os 5 melhores scores ficam salvos no ranking.
+
+## Jogar
+
+- **No navegador:** https://rafaguedes03.github.io/paniconodisplayrun/
+- **No Windows:** baixe o `PanicoNoDisplay_Setup.exe` na página de
+  [Releases](https://github.com/rafaguedes03/paniconodisplayrun/releases) e instale.
 
 ## Controles
 
@@ -36,6 +42,16 @@ assinado, o Windows pode mostrar "O Windows protegeu o computador": clique em **
 Executar assim mesmo**.
 
 Só o jogo, sem instalador: **Tools → Pânico no Display → Gerar só o jogo (Windows)** (pasta `Build/Windows`).
+
+## Gerar a versão para navegador (WebGL)
+
+1. No Unity Hub, instale o módulo **WebGL Build Support** na versão do projeto.
+2. No Unity: **Tools → Pânico no Display → Gerar versão WebGL (navegador)**.
+3. Sai a pasta `Build/WebGL` e o `Build/PanicoNoDisplay_WebGL.zip`. Para publicar, envie o conteúdo da
+   pasta para qualquer site (não precisa configurar o servidor). O `index.html` não abre com dois
+   cliques: ele precisa estar num site.
+
+No navegador não há botão Sair (basta fechar a aba) e o TOP 5 fica salvo no próprio navegador.
 
 ## Ranking
 

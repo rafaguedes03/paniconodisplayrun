@@ -72,6 +72,7 @@ namespace PanicoNoDisplay
             {
                 var row = PNDUI.Rect("Row" + i, box);
                 var h = PNDUI.HBox(row, 12f, TextAnchor.UpperCenter);
+                h.padding = new RectOffset(0, 0, 0, 6); // respiro entre as duas linhas de funções
                 h.childForceExpandWidth = true;
                 for (int k = i; k < i + 2; k++)
                 {

@@ -86,13 +86,37 @@ namespace PanicoNoDisplay
             Save();
         }
 
+        // No navegador (WebGL) não há pasta de arquivos: o ranking fica no PlayerPrefs,
+        // que o Unity guarda no armazenamento do próprio navegador (IndexedDB).
+        const string WebKey = "PanicoNoDisplay_Ranking";
+
+        static string ReadRaw()
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            return PlayerPrefs.GetString(WebKey, "");
+#else
+            return File.Exists(FilePath) ? File.ReadAllText(FilePath) : "";
+#endif
+        }
+
+        static void WriteRaw(string json)
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            PlayerPrefs.SetString(WebKey, json);
+            PlayerPrefs.Save();
+#else
+            File.WriteAllText(FilePath, json);
+#endif
+        }
+
         static void Load()
         {
             cache = new List<PNDScoreEntry>();
             try
             {
-                if (!File.Exists(FilePath)) return;
-                var data = JsonUtility.FromJson<PNDScoreFile>(File.ReadAllText(FilePath));
+                string raw = ReadRaw();
+                if (string.IsNullOrEmpty(raw)) return;
+                var data = JsonUtility.FromJson<PNDScoreFile>(raw);
                 if (data == null || data.entries == null) return;
                 foreach (var e in data.entries)
                 {
@@ -114,7 +138,7 @@ namespace PanicoNoDisplay
             try
             {
                 var data = new PNDScoreFile { entries = cache };
-                File.WriteAllText(FilePath, JsonUtility.ToJson(data, true));
+                WriteRaw(JsonUtility.ToJson(data, true));
             }
             catch (Exception ex)
             {

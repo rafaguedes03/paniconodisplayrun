@@ -137,9 +137,11 @@ namespace PanicoNoDisplay
             PNDUI.ColorRect("ColorRect", end, new Color(0f, 0.01f, 0.04f, 0.82f));
             var ev = PNDUI.G(PNDUI.Rect("VBoxContainer", end), 0.5f, 0.5f, 0.5f, 0.5f, -230, -50, 230, 50);
             // A moldura fica no próprio quadro, que cresce junto com o conteúdo
-            var evFrame = ev.gameObject.AddComponent<Image>();
-            PNDUI.Frame(evFrame, "art/menu/frame_panel_green", 26f);
-            evFrame.raycastTarget = false;
+            // Fica num filho fora do layout: uma Image no próprio quadro informava ao ContentSizeFitter
+            // uma altura enorme (tamanho mínimo da moldura 9-slice) e esticava a moldura para fora da tela
+            var evFrame = PNDUI.FramePanel("Frame", ev, true);
+            PNDUI.Full(evFrame.rectTransform);
+            evFrame.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
             PNDUI.VBox(ev, 7f, TextAnchor.MiddleCenter).padding = new RectOffset(22, 22, 14, 16);
             // A altura acompanha o conteúdo e cresce para os dois lados
             var fitter = ev.gameObject.AddComponent<ContentSizeFitter>();

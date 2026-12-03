@@ -57,6 +57,11 @@ namespace PanicoNoDisplay
 
             // Setas ↑ ↓ circulam pelos botões
             var list = new Selectable[] { playButton, howToButton, creditsButton, quitButton };
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // No navegador não existe "fechar o jogo": o botão Sair some (basta fechar a aba)
+            quitButton.gameObject.SetActive(false);
+            list = new Selectable[] { playButton, howToButton, creditsButton };
+#endif
             for (int i = 0; i < list.Length; i++)
             {
                 var nav = new Navigation

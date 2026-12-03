@@ -53,8 +53,7 @@ public static class PNDBuild
             EditorUtility.DisplayProgressBar("Pânico no Display", "Compactando o .zip...", 0.75f);
             string zip = Path.Combine(buildDir, "PanicoNoDisplay_Instalador.zip");
             if (File.Exists(zip)) File.Delete(zip);
-            bool zipOk = Run("powershell", "-NoProfile -ExecutionPolicy Bypass -Command \"Compress-Archive -Path '"
-                + Path.Combine(simpleDir, "*") + "' -DestinationPath '" + zip + "' -Force\"", out string zipLog);
+            bool zipOk = Zip(simpleDir, zip, out string zipLog);
             if (!zipOk) Debug.LogWarning("[Pânico no Display] Não deu para criar o .zip (a pasta Build/Instalador está pronta mesmo assim):\n" + zipLog);
 
             // ---------- 3) Setup.exe (Inno Setup) ----------
@@ -99,6 +98,73 @@ public static class PNDBuild
         {
             Debug.LogError("[Pânico no Display] Falha ao gerar o instalador: " + e);
             EditorUtility.DisplayDialog("Pânico no Display", "Falha ao gerar o instalador:\n" + e.Message, "OK");
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
+    }
+
+    /// <summary>
+    /// Versão para navegador: pasta Build/WebGL (abra o index.html por um servidor ou publique num site)
+    /// e Build/PanicoNoDisplay_WebGL.zip. Usa compressão Gzip com "decompression fallback",
+    /// então funciona em qualquer hospedagem, inclusive GitHub Pages, sem configurar o servidor.
+    /// </summary>
+    [MenuItem("Tools/Pânico no Display/Gerar versão WebGL (navegador)")]
+    public static void BuildWebGL()
+    {
+        if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.WebGL, BuildTarget.WebGL))
+        {
+            EditorUtility.DisplayDialog("Pânico no Display",
+                "O módulo \"WebGL Build Support\" não está instalado.\n\nNo Unity Hub: Installs → engrenagem da versão " +
+                Application.unityVersion + " → Add modules → marque WebGL Build Support → Install. Depois reabra o projeto.", "OK");
+            return;
+        }
+        string root = Directory.GetParent(Application.dataPath).FullName;
+        string outDir = Path.Combine(root, "Build", "WebGL");
+        try
+        {
+            EditorUtility.DisplayProgressBar("Pânico no Display", "Gerando a versão WebGL (pode demorar alguns minutos)...", 0.2f);
+            PlayerSettings.companyName = "PanicoNoDisplay";
+            PlayerSettings.productName = GameName;
+            PlayerSettings.bundleVersion = Version;
+            PlayerSettings.defaultWebScreenWidth = 1280;
+            PlayerSettings.defaultWebScreenHeight = 720;
+            PlayerSettings.runInBackground = false;
+            PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+            PlayerSettings.WebGL.decompressionFallback = true;
+            PlayerSettings.WebGL.dataCaching = true;
+            PlayerSettings.WebGL.nameFilesAsHashes = false;
+            ApplyIcon();
+
+            if (Directory.Exists(outDir)) Directory.Delete(outDir, true);
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { Scene },
+                locationPathName = outDir,
+                target = BuildTarget.WebGL,
+                options = BuildOptions.None,
+            });
+            if (report.summary.result != BuildResult.Succeeded)
+            {
+                EditorUtility.ClearProgressBar();
+                Debug.LogError("[Pânico no Display] A geração WebGL falhou (" + report.summary.result + "). Veja os erros acima no Console.");
+                EditorUtility.DisplayDialog("Pânico no Display", "A geração WebGL falhou. Veja o Console.", "OK");
+                return;
+            }
+
+            EditorUtility.DisplayProgressBar("Pânico no Display", "Compactando o .zip...", 0.9f);
+            string zip = Path.Combine(root, "Build", "PanicoNoDisplay_WebGL.zip");
+            if (File.Exists(zip)) File.Delete(zip);
+            Zip(outDir, zip, out _);
+
+            EditorUtility.ClearProgressBar();
+            Debug.Log("[Pânico no Display] Versão WebGL gerada em: " + outDir);
+            EditorUtility.DisplayDialog("Pânico no Display",
+                "Pronto! Versão WebGL em Build/WebGL (e Build/PanicoNoDisplay_WebGL.zip).\n\n" +
+                "O index.html não abre com dois cliques (o navegador bloqueia): ele precisa estar num site. " +
+                "Para testar no seu PC, use File → Build And Run, ou publique no GitHub Pages.", "OK");
+            EditorUtility.RevealInFinder(outDir);
         }
         finally
         {
@@ -188,6 +254,34 @@ public static class PNDBuild
         // .bat precisa de quebras de linha do Windows e sem acentos
         text = text.Replace("\r\n", "\n").Replace("\n", "\r\n");
         File.WriteAllText(path, text, utf8Bom ? new UTF8Encoding(true) : new UTF8Encoding(false));
+    }
+
+    /// <summary>Compacta uma pasta em .zip com caminhos no padrão "/" (funciona em qualquer sistema e servidor).</summary>
+    static bool Zip(string folder, string zip, out string log)
+    {
+        try
+        {
+            if (File.Exists(zip)) File.Delete(zip);
+            using (var fs = new FileStream(zip, FileMode.Create))
+            using (var archive = new System.IO.Compression.ZipArchive(fs, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                foreach (var file in Directory.GetFiles(folder, "*", SearchOption.AllDirectories))
+                {
+                    string rel = file.Substring(folder.Length).TrimStart('\\', '/').Replace('\\', '/');
+                    var entry = archive.CreateEntry(rel, System.IO.Compression.CompressionLevel.Optimal);
+                    using (var es = entry.Open())
+                    using (var src = File.OpenRead(file))
+                        src.CopyTo(es);
+                }
+            }
+            log = "";
+            return true;
+        }
+        catch (Exception e)
+        {
+            log = e.Message;
+            return false;
+        }
     }
 
     static string FindInnoSetup()
